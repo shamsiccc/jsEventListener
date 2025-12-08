@@ -1,78 +1,66 @@
 export default class Game {
-    constructor(board, scoreService, gameControl) {
-        this.board = board;
-        this.scoreService = scoreService;
-        this.gameControl = gameControl;
-        this.misses = 0;
-        this.maxMisses = 5;
-        this.goblinInterval = null;
-        this.currentTimer = null;
-        this.wasClicked = false;
-        this.isRunning = false;
-    }
+  constructor(board, scoreService, gameControl) {
+    this.board = board;
+    this.scoreService = scoreService;
+    this.gameControl = gameControl;
+    this.misses = 0;
+    this.maxMisses = 5;
+    this.goblinTimer = null;
+    this.isRunning = false;
+  }
 
-    start() {
-        this.isRunning = true;
-        this.scoreService.reset();
-        this.misses = 0;
-        this.board.clear();
-        this.wasClicked = false;
-        
-        
-        this.goblinInterval = setInterval(() => {
-            if (!this.isRunning) return;
-  
-            this.board.showGoblin();
-            this.wasClicked = false;
+  start() {
+    this.isRunning = true;
+    this.scoreService.reset();
+    this.misses = 0;
+    this.scoreService.updateMisses(0);
+    this.board.clear();
 
-            
-            if (this.currentTimer) {
-                clearTimeout(this.currentTimer);
-            }
+    const gameLoop = () => {
+      if (!this.isRunning) return;
 
-            
-            this.currentTimer = setTimeout(() => {
-                
-                if (this.board.hasGoblin() && !this.wasClicked) {
-                    this.misses++;
-                    this.scoreService.updateMisses(this.misses);
-                    this.board.hideGoblin();
-        
-                    if (this.misses >= this.maxMisses) {
-                        this.gameOver();
-                    }
-                }
-            }, 1000);
-    
-        }, 1200);
-    }
+      if (this.board.hasGoblin()) {
+        this.misses += 1;
+        this.scoreService.updateMisses(this.misses);
+        this.board.hideGoblin();
 
-    handleCellClick(cellIndex) {
-        if (!this.isRunning) return;
-        
-        if (this.board.isGoblinInCell(cellIndex)) {
-            this.scoreService.increase();
-            this.board.hideGoblin();
-            this.wasClicked = true;
+        if (this.misses >= this.maxMisses) {
+          this.gameOver();
+          return;
         }
-    }
+      }
 
-    gameOver() {
-        this.isRunning = false;
-        clearInterval(this.goblinInterval);
-        if (this.currentTimer) {
-            clearTimeout(this.currentTimer);
-        }
-        this.gameControl.showGameOver(this.scoreService.score);
-    }
+      this.board.showGoblin();
 
-    stop() {
-        this.isRunning = false;
-        if (this.goblinInterval) {
-            clearInterval(this.goblinInterval);
-        }
-        if (this.currentTimer) {
-            clearTimeout(this.currentTimer);
-        }
+      this.goblinTimer = setTimeout(gameLoop, 1000);
+    };
+
+    gameLoop();
+  }
+
+  handleCellClick(cellIndex) {
+    if (!this.isRunning) return;
+
+    if (this.board.isGoblinInCell(cellIndex)) {
+      this.scoreService.increase();
+      this.board.hideGoblin();
     }
+  }
+
+  gameOver() {
+    this.isRunning = false;
+    if (this.goblinTimer) {
+      clearTimeout(this.goblinTimer);
+      this.goblinTimer = null;
+    }
+    this.gameControl.showGameOver(this.scoreService.score);
+  }
+
+  stop() {
+    this.isRunning = false;
+    if (this.goblinTimer) {
+      clearTimeout(this.goblinTimer);
+      this.goblinTimer = null;
+    }
+  }
 }

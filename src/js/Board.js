@@ -1,54 +1,78 @@
 export default class Board {
-    constructor(size) {
-        this.size = size;
-        this.cells = [];
-        this.currentGoblinIndex = -1;
-        this.createBoard();
+  constructor(size, goblinImagePath) {
+    this.size = size;
+    this.cells = [];
+    this.currentGoblinIndex = -1;
+    this.goblinImagePath = goblinImagePath;
+    this.previousIndex = -1;
+    this.createBoard();
+  }
+
+  createBoard() {
+    const gameBoard = document.getElementById('game-board');
+    gameBoard.innerHTML = '';
+    this.cells = [];
+
+    for (let i = 0; i < this.size * this.size; i += 1) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.index = i;
+      gameBoard.append(cell);
+      this.cells.push(cell);
     }
+  }
 
-    createBoard() {
-        const gameBoard = document.getElementById('game-board');
-        gameBoard.innerHTML = '';
-        this.cells = [];
+  showGoblin() {
+    this.hideGoblin();
 
-        for (let i = 0; i < this.size * this.size; i++) {
-        const cell = document.createElement('div');
-        cell.className = 'cell';
-        cell.dataset.index = i;
-        gameBoard.appendChild(cell);
-        this.cells.push(cell);
+    let newIndex;
+    if (this.cells.length === 1) {
+      newIndex = 0;
+    } else {
+      const availableIndexes = [];
+      for (let i = 0; i < this.cells.length; i += 1) {
+        if (i !== this.previousIndex) {
+          availableIndexes.push(i);
         }
+      }
+
+      const randomIndex = Math.floor(Math.random() * availableIndexes.length);
+      newIndex = availableIndexes[randomIndex];
     }
 
-    showGoblin() {
-        this.hideGoblin();
-        
-        let newIndex;
-        do {
-        newIndex = Math.floor(Math.random() * this.cells.length);
-        } while (newIndex === this.currentGoblinIndex && this.cells.length > 1);
-        
-        this.currentGoblinIndex = newIndex;
-        this.cells[newIndex].classList.add('has-goblin');
-    }
+    this.previousIndex = newIndex;
+    this.currentGoblinIndex = newIndex;
 
-    hideGoblin() {
-        if (this.currentGoblinIndex !== -1) {
-        this.cells[this.currentGoblinIndex].classList.remove('has-goblin');
-        this.currentGoblinIndex = -1;
-        }
-    }
+    const goblinImg = document.createElement('img');
+    goblinImg.src = this.goblinImagePath;
+    goblinImg.alt = 'Goblin';
+    goblinImg.className = 'goblin-img';
 
-    hasGoblin() {
-        return this.currentGoblinIndex !== -1;
-    }
+    this.cells[newIndex].append(goblinImg);
+  }
 
-    isGoblinInCell(cellIndex) {
-        return this.currentGoblinIndex === cellIndex;
+  hideGoblin() {
+    if (this.currentGoblinIndex !== -1) {
+      const cell = this.cells[this.currentGoblinIndex];
+      const goblinImg = cell.querySelector('.goblin-img');
+      if (goblinImg) {
+        goblinImg.remove();
+      }
+      this.currentGoblinIndex = -1;
     }
+  }
 
-    clear() {
-        this.hideGoblin();
-        this.currentGoblinIndex = -1;
-    }
+  hasGoblin() {
+    return this.currentGoblinIndex !== -1;
+  }
+
+  isGoblinInCell(cellIndex) {
+    return this.currentGoblinIndex === cellIndex;
+  }
+
+  clear() {
+    this.hideGoblin();
+    this.currentGoblinIndex = -1;
+    this.previousIndex = -1;
+  }
 }
